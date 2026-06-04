@@ -1,12 +1,14 @@
 import sqlite3
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 import os
 import sys
 
-app = Flask(__name__)
-# Enable CORS so the React frontend can query the API
+# Configure static folder pointing to the Vite build directory
+app = Flask(__name__, static_folder='../frontend/dist', static_url_path='/')
+# Enable CORS so the React frontend can query the API (still useful for local development)
 CORS(app)
+
 
 DB_PATH = 'expenses.db'
 
@@ -135,7 +137,14 @@ def update_budget():
     )
     conn.commit()
     conn.close()
-    return jsonify({'status': 'success', 'message': 'Budget updated successfully'}), 200
+# Serve static frontend files
+@app.route('/')
+@app.route('/<path:path>')
+def serve_frontend(path=''):
+    if path != "" and os.path.exists(os.path.join(app.static_folder, path)):
+        return send_from_directory(app.static_folder, path)
+    else:
+        return send_from_directory(app.static_folder, 'index.html')
 
 if __name__ == '__main__':
     init_db()
